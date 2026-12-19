@@ -13,7 +13,7 @@ REQUIRED_TEXT = ['id', 'cat', 'name', 'y', 'year', 'origin', 'season', 'hardy', 
 KNOWN = set(REQUIRED_TEXT) | {'tasting', 'kbr', 'yearNote', 'parents', 'facts', 'care', 'fun', 'scab', 'image', 'imageCredit',
                               'imageSource', 'imageFull', 'imageCaption', 'commons', 'gallery', 'photo', 'photoCredit', 'status',
                               'latin', 'kind', 'height', 'crown', 'bloom', 'light', 'soil', 'water', 'autumn', 'use', 'checked', 'berry', 'disease',
-                              'crop', 'reg', 'fruit', 'self'}
+                              'crop', 'reg', 'fruit', 'self', 'bear', 'tree', 'yield'}
 
 def load_all():
     out = []
@@ -112,7 +112,7 @@ def validate(items=None):
         for k in ('name', 'y', 'year', 'origin', 'season', 'hardy', 'keep', 'taste', 'src', 'fun', 'yearNote', 'parents'):
             if re.search(r'<\s*script', str(v.get(k, '')), re.I): err(f'в «{k}» запрещён тег script')
 
-        pending = [k for k in (('origin', 'hardy', 'autumn', 'height', 'crown', 'bloom') if is_orn else ('year', 'season', 'origin', 'hardy', 'disease', 'taste') if is_grape else ('origin', 'reg', 'season', 'hardy', 'disease', 'self', 'parents') if is_stone else ('year', 'origin', 'hardy', 'keep', 'taste')) if 'уточн' in str(v.get(k, '')).lower()]
+        pending = [k for k in (('origin', 'hardy', 'autumn', 'height', 'crown', 'bloom') if is_orn else ('year', 'season', 'origin', 'hardy', 'disease', 'taste') if is_grape else ('origin', 'reg', 'season', 'hardy', 'disease', 'self', 'parents', 'bear', 'yield', 'use', 'tree') if is_stone else ('year', 'origin', 'hardy', 'keep', 'taste')) if 'уточн' in str(v.get(k, '')).lower()]
         if pending: warn('нужно уточнить: ' + ', '.join(pending))
     return errors, warnings
 
