@@ -1139,8 +1139,14 @@ function detail(){
       ${v.autumn ? prow('Осенью', v.autumn) : ''}
     </dl>` : v.cat === 'stone' ? `<div class="quickfacts" aria-label="Главные характеристики сорта">${packTiles(`
       ${quick('СРОК СОЗРЕВАНИЯ',v.season)}
-      ${quick('САМОПЛОДНОСТЬ',v.self)}
+      ${quick('ЦВЕТЕНИЕ',v.bloom)}
       ${quick('ПЛОДЫ',v.fruit,'','wide')}
+      ${quick('ПЕРВЫЙ УРОЖАЙ',v.bear)}
+      ${quick('УРОЖАЙ',v.yield)}
+      ${quick('НАЗНАЧЕНИЕ',v.use)}
+      ${quick('ХРАНЕНИЕ',v.keep)}
+      ${quick('ДЕРЕВО',v.tree,'','wide')}
+      ${quick('САМОПЛОДНОСТЬ',v.self,'','wide')}
       ${quick('ЗИМОСТОЙКОСТЬ',v.hardy,'','wide')}
       ${quick('УСТОЙЧИВОСТЬ К БОЛЕЗНЯМ',v.disease,'','wide')}
       ${quick('В ГОСРЕЕСТРЕ',v.reg)}
