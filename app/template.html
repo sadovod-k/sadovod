@@ -16,7 +16,7 @@
 <style>
 :root{
   --bg:#F2F4F1; --surface:#FFFFFF; --ink:#1A1D1A; --muted:#586159; --line:#E4E8E2;
-  --apple:#B3262E; --pear:#A9B02E; --stone:#7A3E5C; --grape:#243B6B; --berry:#C2417A; --veg:#D9822B; --basics:#2C4A3E; --plan:#3E7C8C; --pest:#8C4A2F;
+  --apple:#B3262E; --pear:#A9B02E; --stone:#E48A50; --grape:#243B6B; --berry:#C2417A; --veg:#D9822B; --basics:#2C4A3E; --plan:#3E7C8C; --pest:#8C4A2F;
   --on-tile:#FFFFFF; --font-sans: "Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; --font-serif: "Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
 }
 
@@ -486,6 +486,7 @@ input,select,textarea{font-family:var(--font-sans)}
 .atmo[data-tone="apple"]{--ta:rgba(217,82,63,.20);--tb:rgba(111,163,124,.22)}
 .atmo[data-tone="pear"]{--ta:rgba(185,194,59,.26);--tb:rgba(94,154,107,.20)}
 .atmo[data-tone="grape"]{--ta:rgba(36,59,107,.20);--tb:rgba(94,154,107,.18)}
+.atmo[data-tone="stone"]{--ta:rgba(228,138,80,.24);--tb:rgba(111,163,124,.18)}
 .atmo[data-tone="pest"]{--ta:rgba(176,122,75,.24);--tb:rgba(122,90,58,.16)}
 .atmo[data-tone="basics"]{--ta:rgba(79,154,116,.24);--tb:rgba(120,176,127,.16)}
 .atmo[data-tone="plan"]{--ta:rgba(62,124,140,.24);--tb:rgba(111,163,124,.16)}
@@ -716,7 +717,7 @@ try { document.body.insertAdjacentHTML('beforeend', ORN_SPRITE.replace('id="orn-
 const homeScatter = () => `<span class="home-scatter hs-${SEASON}" aria-hidden="true">${['a','b','c','d','e'].map(k => `<svg class="hs hs-${k}" viewBox="${{a:'0 0 60 50',b:'0 0 50 40',c:'0 0 44 24',d:'0 0 64 100',e:'0 0 52 64'}[k]}" focusable="false"><use href="#orn-${SEASON}-${k}"/></svg>`).join('')}</span>`;
 
 /* ---------- Данные ---------- */
-const FIT_CATS = ['orn', 'pear', 'grape'];   // фото показываются целиком, без обрезки
+const FIT_CATS = ['orn', 'pear', 'grape', 'stone'];   // фото показываются целиком, без обрезки
 const CATEGORIES = [
   {id:'apple',  title:'Яблоня',   emoji:'🍎', color:'var(--apple)'},
   {id:'pear',   title:'Груша',    emoji:'🍐', color:'var(--pear)'},
@@ -724,11 +725,13 @@ const CATEGORIES = [
   {id:'plan',   title:'Календарь работ', emoji:'📅', color:'var(--plan)', go:'cal'},
   {id:'basics', title:'Основы',   emoji:'📖', color:'var(--basics)',go:'basics'},
   {id:'pests',  title:'Болезни и вредители', emoji:'🐛', color:'var(--pest)', go:'pests'},
-  {id:'stone',  title:'Косточковые', emoji:'🍒', color:'var(--stone)', soon:true},
+  {id:'stone',  title:'Косточковые', emoji:'🍒', color:'var(--stone)'},
   {id:'grape',  title:'Виноград', emoji:'🍇', color:'var(--grape)'},
   {id:'berry',  title:'Ягодники', emoji:'🍓', color:'var(--berry)', soon:true},
   {id:'veg',    title:'Овощи',    emoji:'🥕', color:'var(--veg)',   soon:true},
 ];
+
+const STONE_CROPS = ['Абрикос', 'Черешня', 'Вишня', 'Слива', 'Алыча', 'Персик'];
 
 /*@@VARIETIES@@*/
 /* ---------- State ---------- */
@@ -986,8 +989,8 @@ const searchText = v => [v.name, v.latin, v.parents, v.origin].filter(Boolean).j
 function rowHtml(v){
   return `<button class="row" data-id="${v.id}" data-s="${searchText(v)}">
     ${thumb(v)}
-    <div class="rtext"><div class="name serif">${v.name}</div><div class="meta">${v.season}${v.cat === 'grape' && v.use ? ' · ' + v.use.split(',')[0].replace(/\s*\(.*\)/, '').toLowerCase() : ''}${v.status === 'draft' ? ' · <span class="draft-tag">черновик</span>' : ''}</div></div>
-    <span class="yr">${favs.has(v.id) ? '♥ ' : ''}${/^уточнить/i.test(String(v.y || '')) ? (v.kbr ? 'КБР' : '') : v.y}</span>
+    <div class="rtext"><div class="name serif">${v.name}</div><div class="meta">${v.crop ? v.crop + ' · ' + (t => t.charAt(0).toLowerCase() + t.slice(1))(v.season.split(' (')[0]) : v.season}${v.cat === 'grape' && v.use ? ' · ' + v.use.split(',')[0].replace(/\s*\(.*\)/, '').toLowerCase() : ''}${v.status === 'draft' ? ' · <span class="draft-tag">черновик</span>' : ''}</div></div>
+    <span class="yr">${favs.has(v.id) ? '♥ ' : ''}${!v.y || /^уточнить/i.test(String(v.y)) ? (v.kbr ? 'КБР' : '') : v.y}</span>
   </button>`;
 }
 
@@ -1044,16 +1047,18 @@ function category(){
   const cph = catPhoto(c.id);
   const hasKbr = list.some(v => v.kbr);
   const isGrape = c.id === 'grape';
-  const filters = isGrape ? ['Все','Проверенные','Столовые','Технические','Ранние','Средние','Поздние'] : isOrn ? ['Все','Деревья','Кустарники', ...(list.some(v => v.kind === 'Лиана') ? ['Лианы'] : []),'Проверенные'] : ['Все', ...(hasKbr ? ['Сорта КБР'] : []), 'Проверенные','Летние','Осенние','Зимние','Устойчивые к парше'];
-  const shown = state.filter === 'Все' ? list : state.filter === 'Сорта КБР' ? list.filter(v => v.kbr) : state.filter === 'Проверенные' ? list.filter(v => v.status !== 'draft') : state.filter === 'Деревья' ? list.filter(v => v.kind === 'Дерево') : state.filter === 'Лианы' ? list.filter(v => v.kind === 'Лиана') : state.filter === 'Кустарники' ? list.filter(v => v.kind === 'Кустарник') : state.filter === 'Устойчивые к парше' ? list.filter(v => v.scab === 'res') : state.filter === 'Столовые' ? list.filter(v => /столов/i.test(v.use || '')) : state.filter === 'Технические' ? list.filter(v => /технич/i.test(v.use || '')) : ['Ранние','Средние','Поздние'].includes(state.filter) ? list.filter(v => grapeRipe(v.season) === state.filter) : list.filter(v => seasonKey(v.season) === state.filter);
-  const sorts = isOrn || isGrape ? [['photo','с фото'],['az','А–Я']] : [['photo','с фото'],['az','А–Я'],['year','новые']];
+  const isStone = c.id === 'stone';
+  const crops = isStone ? STONE_CROPS.filter(k => list.some(v => v.crop === k)) : [];
+  const filters = isStone ? ['Все', ...(hasKbr ? ['Сорта КБР'] : []), ...crops, 'Ранние','Средние','Поздние'] : isGrape ? ['Все','Проверенные','Столовые','Технические','Ранние','Средние','Поздние'] : isOrn ? ['Все','Деревья','Кустарники', ...(list.some(v => v.kind === 'Лиана') ? ['Лианы'] : []),'Проверенные'] : ['Все', ...(hasKbr ? ['Сорта КБР'] : []), 'Проверенные','Летние','Осенние','Зимние','Устойчивые к парше'];
+  const shown = state.filter === 'Все' ? list : crops.includes(state.filter) ? list.filter(v => v.crop === state.filter) : state.filter === 'Сорта КБР' ? list.filter(v => v.kbr) : state.filter === 'Проверенные' ? list.filter(v => v.status !== 'draft') : state.filter === 'Деревья' ? list.filter(v => v.kind === 'Дерево') : state.filter === 'Лианы' ? list.filter(v => v.kind === 'Лиана') : state.filter === 'Кустарники' ? list.filter(v => v.kind === 'Кустарник') : state.filter === 'Устойчивые к парше' ? list.filter(v => v.scab === 'res') : state.filter === 'Столовые' ? list.filter(v => /столов/i.test(v.use || '')) : state.filter === 'Технические' ? list.filter(v => /технич/i.test(v.use || '')) : ['Ранние','Средние','Поздние'].includes(state.filter) ? list.filter(v => grapeRipe(v.season) === state.filter) : list.filter(v => seasonKey(v.season) === state.filter);
+  const sorts = isOrn || isGrape || isStone ? [['photo','с фото'],['az','А–Я']] : [['photo','с фото'],['az','А–Я'],['year','новые']];
   const sortMode = sorts.some(s => s[0] === state.sort) ? state.sort : 'photo';
   const sorted = sortList(shown, sortMode);
   return `<div class="view">
     <div class="bar"><button class="back" data-back="home">Назад</button><h2 class="serif">${c.title}</h2></div>
     ${cph ? `<div class="cat-hero"><img src="${cph.src}" alt="" decoding="sync" style="object-position:${cph.pos}" onerror="this.style.display='none'"><div class="cat-hero-shade"></div><div class="cat-hero-t"><b>${c.title}</b><span>${list.length} ${isOrn ? plantWord(list.length) : plural(list.length)}</span></div></div>${cph.credit ? `<details class="photo-credit cat-credit"><summary>Источники фото</summary><p>Обложка: ${cph.source ? `<a href="${cph.source}" target="_blank" rel="noopener">${cph.credit}</a>` : cph.credit}</p></details>` : ''}` : ''}
     <div class="search cq"><input id="cq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Найти: ${c.title.toLowerCase()}…" value="${(state.cq || '').replace(/"/g,'&quot;')}" aria-label="Поиск в разделе ${c.title}"><button class="search-x" type="button" data-clear="cq" aria-label="Очистить поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-    <div class="filters" role="group" aria-label="Срок созревания">
+    <div class="filters" role="group" aria-label="${isStone ? 'Культура и срок созревания' : 'Срок созревания'}">
       ${filters.map(f => `<button class="chip" data-filter="${f}" aria-pressed="${state.filter===f}">${f}</button>`).join('')}
     </div>
     <div class="sortbar" role="group" aria-label="Порядок в списке"><span>Порядок:</span>${sorts.map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sortMode === k}">${n}</button>`).join('')}</div>
@@ -1111,12 +1116,12 @@ function detail(){
       ${photos.length > 1 ? `<div class="dots" aria-hidden="true">${photos.map((p,i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     </div>
     ${credits ? `<details class="photo-credit"><summary>Источники фото</summary><p>${credits}${photos.some(p => /^https?:/.test(p.src)) ? ' Онлайн-изображения загружаются из интернета.' : ''}</p></details>` : ''}
-    <p class="detail-kicker">${c.title} · Карточка ${v.cat === 'orn' ? 'растения' : 'сорта'}</p>
+    <p class="detail-kicker">${c.title}${v.crop ? ' · ' + v.crop : ''} · Карточка ${v.cat === 'orn' ? 'растения' : 'сорта'}</p>
     ${v.status === 'draft' ? `<div class="draft-note"><b>Не проверено по источникам.</b> Это черновик: год, происхождение и свойства могут быть неточными. Сверяйте с Госреестром и научными источниками.</div>` : ''}
     <h2 class="d-title serif">${v.name}</h2>
     <p class="d-cap">${v.cat === 'orn' ? `<i>${v.latin}</i> · ${v.kind}` : (v.taste ? v.taste : 'Характеристики и особенности сорта')}</p>
     ${v.cat !== 'orn' && v.scab === 'res' ? `<span class="scab-chip">${svgIcon('leaf')} Устойчив к парше</span>` : ''}
-    ${v.cat !== 'orn' && v.cat !== 'grape' ? `<div class="cmp-card-row"><button class="cmp-add ${cmpList.includes(v.id) ? 'on' : ''}" data-cmp-toggle="${v.id}">${cmpList.includes(v.id) ? '✓ В сравнении' : '+ Сравнить'}</button>${cmpList.length >= 2 && cmpList.includes(v.id) ? `<button class="vlink" data-go="compare">Открыть сравнение (${cmpList.length}) ›</button>` : cmpList.length && !cmpList.includes(v.id) ? `<span class="cmp-hint">в сравнении: ${cmpList.length}</span>` : ''}</div>` : ''}
+    ${v.cat !== 'orn' && v.cat !== 'grape' && v.cat !== 'stone' ? `<div class="cmp-card-row"><button class="cmp-add ${cmpList.includes(v.id) ? 'on' : ''}" data-cmp-toggle="${v.id}">${cmpList.includes(v.id) ? '✓ В сравнении' : '+ Сравнить'}</button>${cmpList.length >= 2 && cmpList.includes(v.id) ? `<button class="vlink" data-go="compare">Открыть сравнение (${cmpList.length}) ›</button>` : cmpList.length && !cmpList.includes(v.id) ? `<span class="cmp-hint">в сравнении: ${cmpList.length}</span>` : ''}</div>` : ''}
 
     ${v.cat === 'orn' ? `<div class="quickfacts" aria-label="Главные характеристики растения">${packTiles(`
       ${quick('ВЫСОТА',v.height)}
@@ -1132,7 +1137,16 @@ function detail(){
       ${prow('Зимостойкость', v.hardy)}
       ${prow('Происхождение', v.origin)}
       ${v.autumn ? prow('Осенью', v.autumn) : ''}
-    </dl>` : v.cat === 'grape' ? `<div class="quickfacts" aria-label="Главные характеристики сорта">${packTiles(`
+    </dl>` : v.cat === 'stone' ? `<div class="quickfacts" aria-label="Главные характеристики сорта">${packTiles(`
+      ${quick('СРОК СОЗРЕВАНИЯ',v.season)}
+      ${quick('САМОПЛОДНОСТЬ',v.self)}
+      ${quick('ПЛОДЫ',v.fruit,'','wide')}
+      ${quick('ЗИМОСТОЙКОСТЬ',v.hardy,'','wide')}
+      ${quick('УСТОЙЧИВОСТЬ К БОЛЕЗНЯМ',v.disease,'','wide')}
+      ${quick('В ГОСРЕЕСТРЕ',v.reg)}
+      ${quick('ПРОИСХОЖДЕНИЕ',v.origin,v.parents ? 'Родители: '+v.parents : '','wide')}
+    `)}</div>
+    ${rateHtml(v)}` : v.cat === 'grape' ? `<div class="quickfacts" aria-label="Главные характеристики сорта">${packTiles(`
       ${quick('СРОК СОЗРЕВАНИЯ',v.season)}
       ${quick('НАЗНАЧЕНИЕ',v.use)}
       ${quick('ЯГОДЫ',v.berry,'','wide')}
@@ -1343,7 +1357,7 @@ function gardenSummary(garden){
   const sorts = new Set(garden.map(t => t.sortId || ('c:' + t.customName))).size;
   const parts = [sorts + ' ' + sortsWord(sorts), trees ? trees + ' ' + treesWord(trees) : '', ha ? numRu(ha) + ' га' : ''].filter(Boolean);
   const order = {'Летние': 0, 'Осенние': 1, 'Зимние': 2}, one = {'Летние': 'летний', 'Осенние': 'осенний', 'Зимние': 'зимний'};
-  const harvest = uniq.slice().sort((a, b) => order[seasonKey(a.season)] - order[seasonKey(b.season)]);
+  const harvest = uniq.filter(v => v.cat === 'apple' || v.cat === 'pear').sort((a, b) => order[seasonKey(a.season)] - order[seasonKey(b.season)]);
   const cal = CAL.find(x => x.m === nowMonth);
   const myIds = new Set(uniq.map(v => v.id));
   const mine = cal ? cal.tasks.find(t => (t.v || []).some(id => myIds.has(id))) : null;
@@ -1488,7 +1502,7 @@ function compareScreen(){
   const vs = cmpList.map(id => VARIETIES.find(v => v.id === id)).filter(Boolean);
   const head = `<div class="bar"><button class="back" data-back="home">‹ Назад</button><h2 class="serif">Сравнение</h2></div>`;
   const chips = vs.map((v, i) => `<div class="cmp-chip">${dot(i)}<span>${cmpName(v)}</span><button class="cmp-x" data-cmp-toggle="${v.id}" aria-label="Убрать ${cmpName(v)} из сравнения">×</button></div>`).join('');
-  const pool = VARIETIES.filter(v => v.cat !== 'orn' && v.cat !== 'grape' && !cmpList.includes(v.id)).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  const pool = VARIETIES.filter(v => v.cat !== 'orn' && v.cat !== 'grape' && v.cat !== 'stone' && !cmpList.includes(v.id)).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   const picker = vs.length < CMP_MAX ? `<div class="search gsearch"><input id="cmp-search" type="search" autocomplete="off" placeholder="${vs.length ? 'Добавить сорт: начните вводить…' : 'Выберите 2–3 сорта: начните вводить…'}" aria-label="Поиск сорта для сравнения"></div>
     <div class="gpick-list cmp-list" id="cmp-list">${pool.map(v => `<button class="gpick" data-cmp-add="${v.id}" data-s="${searchText(v)}">${thumb(v)}<span class="info"><span class="name">${v.name}</span><span class="meta">${catById[v.cat].title}${v.kbr ? ' · КБР' : ''}</span></span></button>`).join('')}<div class="empty" id="cmp-none" hidden>Ничего не найдено.</div></div>` : '';
   if(vs.length < 2) return `<div class="view">${head}
@@ -1881,8 +1895,8 @@ const swapEmoji = html => html.replace(/>([^<>]+)</g, (m, txt) => '>' + txt.repl
 /* ---------- Атмосфера: цветной тон раздела и размытое фото сорта ---------- */
 function toneName(){
   const s = state.screen;
-  if(s === 'cat') return state.cat === 'orn' ? 'orn' : state.cat === 'pear' ? 'pear' : state.cat === 'grape' ? 'grape' : 'apple';
-  if(s === 'detail'){ const v = VARIETIES.find(x => x.id === state.id); return v ? (v.cat === 'orn' ? 'orn' : v.cat === 'pear' ? 'pear' : v.cat === 'grape' ? 'grape' : 'apple') : 'home'; }
+  if(s === 'cat') return state.cat === 'orn' ? 'orn' : state.cat === 'pear' ? 'pear' : state.cat === 'grape' ? 'grape' : state.cat === 'stone' ? 'stone' : 'apple';
+  if(s === 'detail'){ const v = VARIETIES.find(x => x.id === state.id); return v ? (v.cat === 'orn' ? 'orn' : v.cat === 'pear' ? 'pear' : v.cat === 'grape' ? 'grape' : v.cat === 'stone' ? 'stone' : 'apple') : 'home'; }
   if(s === 'pests' || s === 'pest' || s === 'diag') return 'pest';
   if(s === 'basics' || s === 'topic' || s === 'garden') return 'basics';
   if(s === 'cal') return 'plan';
