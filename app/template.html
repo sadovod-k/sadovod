@@ -1145,7 +1145,7 @@ function detail(){
       ${quick('УРОЖАЙ',v.yield)}
       ${quick('НАЗНАЧЕНИЕ',v.use)}
       ${quick('ХРАНЕНИЕ',v.keep)}
-      ${quick('ДЕРЕВО',v.tree,'','wide')}
+      ${quick('ДЕРЕВО',v.tree,/^уточнить/i.test(String(v.tree || '').trim()) ? '' : 'Сила роста на обычном подвое; на слаборослом дерево ниже','wide')}
       ${quick('САМОПЛОДНОСТЬ',v.self,'','wide')}
       ${quick('ЗИМОСТОЙКОСТЬ',v.hardy,'','wide')}
       ${quick('УСТОЙЧИВОСТЬ К БОЛЕЗНЯМ',v.disease,'','wide')}
