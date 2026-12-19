@@ -193,7 +193,7 @@ def localize(items, site, root):
 
     for v in items:
         c = v.get('commons')
-        fit = v.get('cat') in ('orn', 'pear', 'grape')   # декоративные, груши и виноград: фото целиком, без обрезки
+        fit = v.get('cat') in ('orn', 'pear', 'grape', 'stone')   # декоративные, груши и виноград: фото целиком, без обрезки
         if c and not v.get('image'):
             data, rc = prepare_one(c, v['id'], fit or bool(c.get('fit')))
             if data:

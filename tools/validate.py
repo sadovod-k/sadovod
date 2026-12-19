@@ -3,14 +3,17 @@
 import json, re, sys, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = {'apple': 'data/apple.json', 'pear': 'data/pear.json', 'orn': 'data/ornamental.json', 'grape': 'data/grape.json'}
-PREFIX = {'a': 'apple', 'p': 'pear', 'o': 'orn', 'g': 'grape'}
+FILES = {'apple': 'data/apple.json', 'pear': 'data/pear.json', 'orn': 'data/ornamental.json', 'grape': 'data/grape.json', 'stone': 'data/stone.json'}
+PREFIX = {'a': 'apple', 'p': 'pear', 'o': 'orn', 'g': 'grape', 's': 'stone'}
 REQUIRED_ORN = ['id', 'cat', 'name', 'latin', 'kind', 'y', 'season', 'origin', 'height', 'crown', 'bloom', 'light', 'soil', 'water', 'hardy', 'src', 'status']
 REQUIRED_GRAPE = ['id', 'cat', 'name', 'y', 'year', 'origin', 'season', 'use', 'berry', 'hardy', 'disease', 'taste', 'src']
+REQUIRED_STONE = ['id', 'cat', 'crop', 'name', 'origin', 'reg', 'season', 'fruit', 'taste', 'hardy', 'disease', 'src', 'status']
+STONE_CROPS = ('Абрикос', 'Черешня', 'Вишня', 'Слива', 'Алыча', 'Персик')
 REQUIRED_TEXT = ['id', 'cat', 'name', 'y', 'year', 'origin', 'season', 'hardy', 'keep', 'taste', 'src']
 KNOWN = set(REQUIRED_TEXT) | {'tasting', 'kbr', 'yearNote', 'parents', 'facts', 'care', 'fun', 'scab', 'image', 'imageCredit',
                               'imageSource', 'imageFull', 'imageCaption', 'commons', 'gallery', 'photo', 'photoCredit', 'status',
-                              'latin', 'kind', 'height', 'crown', 'bloom', 'light', 'soil', 'water', 'autumn', 'use', 'checked', 'berry', 'disease'}
+                              'latin', 'kind', 'height', 'crown', 'bloom', 'light', 'soil', 'water', 'autumn', 'use', 'checked', 'berry', 'disease',
+                              'crop', 'reg', 'fruit', 'self'}
 
 def load_all():
     out = []
@@ -35,13 +38,16 @@ def validate(items=None):
 
         is_orn = v.get('cat') == 'orn'
         is_grape = v.get('cat') == 'grape'
-        for k in (REQUIRED_ORN if is_orn else REQUIRED_GRAPE if is_grape else REQUIRED_TEXT):
+        is_stone = v.get('cat') == 'stone'
+        for k in (REQUIRED_ORN if is_orn else REQUIRED_GRAPE if is_grape else REQUIRED_STONE if is_stone else REQUIRED_TEXT):
             if not isinstance(v.get(k), str) or not v.get(k).strip():
                 err(f'нет обязательного поля «{k}»')
         if is_orn and v.get('kind') not in ('Дерево', 'Кустарник', 'Лиана'):
             err('«kind» должно быть «Дерево», «Кустарник» или «Лиана»')
-        if v.get('id') and not re.fullmatch(r'[apog]\d+', v['id']):
-            err('id должен быть вида a12 (яблоня), p3 (груша), o2 (декоративные) или g4 (виноград)')
+        if is_stone and v.get('crop') not in STONE_CROPS:
+            err('«crop» должно быть одним из: ' + ', '.join(STONE_CROPS))
+        if v.get('id') and not re.fullmatch(r'[apogs]\d+', v['id']):
+            err('id должен быть вида a12 (яблоня), p3 (груша), o2 (декоративные), g4 (виноград) или s5 (косточковые)')
         elif v.get('id'):
             if PREFIX.get(v['id'][0]) != v.get('cat'):
                 err(f'id «{v["id"]}» не соответствует культуре «{v.get("cat")}»')
@@ -56,7 +62,9 @@ def validate(items=None):
         season = (v.get('season') or '').lower()
         if season and is_grape and not any(w in season for w in ('ранн', 'средн', 'поздн', 'уточн')):
             err('в «season» у винограда должно быть слово «ранний», «средний» или «поздний» (по нему работает фильтр)')
-        if season and not is_orn and not is_grape and not any(w in season for w in ('лет', 'осен', 'зим')):
+        if season and is_stone and not any(w in season for w in ('ранн', 'средн', 'поздн', 'уточн', 'мая', 'июн', 'июл', 'август', 'сентябр')):
+            err('в «season» у косточковых должно быть «ранний», «средний», «поздний», «Уточнить» или даты созревания')
+        if season and not is_orn and not is_grape and not is_stone and not any(w in season for w in ('лет', 'осен', 'зим')):
             err('в «season» должно быть слово «лет…», «осен…» или «зим…» (по нему работает фильтр)')
 
         facts = v.get('facts')
@@ -104,7 +112,7 @@ def validate(items=None):
         for k in ('name', 'y', 'year', 'origin', 'season', 'hardy', 'keep', 'taste', 'src', 'fun', 'yearNote', 'parents'):
             if re.search(r'<\s*script', str(v.get(k, '')), re.I): err(f'в «{k}» запрещён тег script')
 
-        pending = [k for k in (('origin', 'hardy', 'autumn', 'height', 'crown', 'bloom') if is_orn else ('year', 'season', 'origin', 'hardy', 'disease', 'taste') if is_grape else ('year', 'origin', 'hardy', 'keep', 'taste')) if 'уточн' in str(v.get(k, '')).lower()]
+        pending = [k for k in (('origin', 'hardy', 'autumn', 'height', 'crown', 'bloom') if is_orn else ('year', 'season', 'origin', 'hardy', 'disease', 'taste') if is_grape else ('origin', 'reg', 'season', 'hardy', 'disease', 'self', 'parents') if is_stone else ('year', 'origin', 'hardy', 'keep', 'taste')) if 'уточн' in str(v.get(k, '')).lower()]
         if pending: warn('нужно уточнить: ' + ', '.join(pending))
     return errors, warnings
 
